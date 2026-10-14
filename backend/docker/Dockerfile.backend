@@ -1,0 +1,38 @@
+# 复用本机已有的 python:3.12-slim 镜像作为后端与 Worker 的统一基础镜像
+FROM python:3.12-slim AS base
+
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PIP_NO_CACHE_DIR=1 \
+    UV_LINK_MODE=copy
+
+WORKDIR /app
+
+# 安装 uv 作为依赖管理器（使用国内镜像加速）
+RUN pip install --no-cache-dir -i https://pypi.tuna.tsinghua.edu.cn/simple uv
+
+# 安装系统依赖：PyMuPDF、WeasyPrint PDF 导出与健康检查（切清华源加速）
+RUN sed -i 's|deb.debian.org|mirrors.tuna.tsinghua.edu.cn|g' /etc/apt/sources.list.d/debian.sources 2>/dev/null || true \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends \
+        build-essential \
+        libglib2.0-0 \
+        libgl1 \
+        libcairo2 \
+        libpango-1.0-0 \
+        libpangocairo-1.0-0 \
+        libgdk-pixbuf-2.0-0 \
+        fonts-noto-cjk \
+        curl \
+    && rm -rf /var/lib/apt/lists/*
+
+ENV UV_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple
+COPY backend/pyproject.toml backend/uv.lock* /app/
+RUN uv sync --no-dev --no-install-project
+
+COPY backend /app
+RUN uv sync --no-dev
+
+EXPOSE 8000
+
+CMD ["uv", "run", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

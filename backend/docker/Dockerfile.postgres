@@ -1,0 +1,21 @@
+# 基于本机已有的 postgres:16 镜像，从源码编译安装 pgvector 扩展，避免拉取 pgvector/pgvector 镜像
+FROM postgres:16
+
+ARG PGVECTOR_VERSION=v0.7.4
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        build-essential \
+        git \
+        postgresql-server-dev-16 \
+        ca-certificates \
+    && git clone --branch ${PGVECTOR_VERSION} --depth 1 https://github.com/pgvector/pgvector.git /tmp/pgvector \
+    && cd /tmp/pgvector \
+    && make \
+    && make install \
+    && cd / \
+    && rm -rf /tmp/pgvector \
+    && apt-get purge -y --auto-remove build-essential git postgresql-server-dev-16 \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY backend/db_init/01_init.sql /docker-entrypoint-initdb.d/01_init.sql

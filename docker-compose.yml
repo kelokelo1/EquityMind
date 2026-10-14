@@ -1,0 +1,104 @@
+# EquityMind Docker Compose 服务编排
+# - postgres: 官方 pgvector/pgvector:pg16（backend/docker/Dockerfile.postgres 可作源码编译备选）
+# - redis: redis:7-alpine（ARQ 队列、分布式锁、限流与 SSE Pub/Sub）
+# - backend / worker: Python 3.12 + FastAPI / ARQ
+# - frontend: Node 20 + Next.js 15
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: equitymind-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-equitymind}
+      POSTGRES_USER: ${POSTGRES_USER:-equitymind}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-equitymind_pwd_change_me}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - equitymind_pgdata:/var/lib/postgresql/data
+      - ./backend/db_init:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-equitymind} -d ${POSTGRES_DB:-equitymind}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: equitymind-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
+    volumes:
+      - equitymind_redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/docker/Dockerfile.backend
+    image: equitymind/backend:latest
+    container_name: equitymind-backend
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-equitymind}:${POSTGRES_PASSWORD:-equitymind_pwd_change_me}@postgres:5432/${POSTGRES_DB:-equitymind}
+      EQUITY_READONLY_URL: postgresql+asyncpg://equity_readonly:${EQUITY_READONLY_PASSWORD}@postgres:5432/${POSTGRES_DB:-equitymind}
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${BACKEND_PORT:-8000}:8000"
+    volumes:
+      - equitymind_uploads:/app/uploads
+
+  worker:
+    build:
+      context: .
+      dockerfile: backend/docker/Dockerfile.backend
+    image: equitymind/backend:latest
+    container_name: equitymind-worker
+    restart: unless-stopped
+    command: ["uv", "run", "arq", "app.worker.WorkerSettings"]
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-equitymind}:${POSTGRES_PASSWORD:-equitymind_pwd_change_me}@postgres:5432/${POSTGRES_DB:-equitymind}
+      EQUITY_READONLY_URL: postgresql+asyncpg://equity_readonly:${EQUITY_READONLY_PASSWORD}@postgres:5432/${POSTGRES_DB:-equitymind}
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - equitymind_uploads:/app/uploads
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      args:
+        NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL:-http://localhost:8000}
+    image: equitymind/frontend:latest
+    container_name: equitymind-frontend
+    restart: unless-stopped
+    environment:
+      NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL:-http://localhost:8000}
+    depends_on:
+      - backend
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-3000}:3000"
+
+volumes:
+  equitymind_pgdata:
+  equitymind_redisdata:
+  equitymind_uploads:
