@@ -1,0 +1,161 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+}
+
+html,
+body {
+  background-color: #f2f4f7;
+  color: #1e293b;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  @apply font-sans text-[13px] leading-relaxed;
+}
+
+::selection {
+  background: #bfd5ea;
+  color: #1e293b;
+}
+
+/* 数字统一使用等宽数字 + DIN 风格字体，保证表格对齐 */
+.num,
+.tabular-nums {
+  font-family: "DIN Alternate", "Bahnschrift", "SF Pro Display", "Segoe UI", -apple-system, sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+}
+
+.value-up {
+  color: #b84a4a;
+}
+.value-down {
+  color: #2f7d63;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #d5dde7;
+  border-radius: 8px;
+  border: 2px solid #f2f4f7;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #bcc8d6;
+}
+
+@layer components {
+  .card {
+    @apply rounded-xl border border-line bg-surface shadow-card;
+  }
+  .card-header {
+    @apply flex items-center justify-between gap-3 border-b border-line px-5 py-3.5;
+  }
+  .card-title {
+    @apply text-[13px] font-semibold tracking-wide text-ink;
+  }
+  .eyebrow {
+    @apply text-[11px] font-medium uppercase tracking-[0.14em] text-ink-muted;
+  }
+  .btn {
+    @apply inline-flex h-8 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-[13px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply btn bg-rose-500 text-white hover:bg-rose-600;
+  }
+  .btn-soft {
+    @apply btn bg-rose-50 text-rose-600 hover:bg-rose-100;
+  }
+  .btn-ghost {
+    @apply btn text-ink-soft hover:bg-sunken hover:text-ink;
+  }
+  .btn-outline {
+    @apply btn border border-line bg-surface text-ink-soft hover:border-line-strong hover:text-ink;
+  }
+  .input {
+    @apply h-9 w-full rounded-lg border border-line bg-surface px-3 text-[13px] text-ink outline-none transition placeholder:text-ink-faint focus:border-rose-300 focus:shadow-ring;
+  }
+  .textarea {
+    @apply w-full rounded-lg border border-line bg-surface px-3 py-2 text-[13px] text-ink outline-none transition placeholder:text-ink-faint focus:border-rose-300 focus:shadow-ring;
+  }
+  .chip {
+    @apply inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium;
+  }
+  .table-head {
+    @apply text-[11px] font-medium uppercase tracking-wider text-ink-muted;
+  }
+  .seg {
+    @apply inline-flex rounded-lg bg-sunken p-0.5;
+  }
+  .seg-item {
+    @apply rounded-md px-2.5 py-1 text-[12px] text-ink-muted transition hover:text-ink;
+  }
+  .seg-item-active {
+    @apply bg-surface text-ink shadow-card;
+  }
+}
+
+/* 研报正文排版 */
+.prose-report {
+  @apply font-serif text-[15px] leading-[1.95] text-ink;
+}
+.prose-report h1,
+.prose-report h2,
+.prose-report h3 {
+  @apply font-sans font-semibold text-ink;
+}
+
+/* react-pdf 页面阴影 */
+.react-pdf__Page {
+  box-shadow: 0 1px 3px rgba(30, 41, 59, 0.08), 0 12px 32px -12px rgba(30, 41, 59, 0.16);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.react-pdf__Page__canvas {
+  display: block;
+}
+
+/* ---------- AI 回答 Markdown 排版 ---------- */
+@layer components {
+  .md-view {
+    @apply break-words text-ink;
+    line-height: 1.7;
+  }
+  .md-view > :first-child { margin-top: 0; }
+  .md-view > :last-child { margin-bottom: 0; }
+  .md-view p { @apply my-2; }
+  .md-view h1, .md-view h2, .md-view h3, .md-view h4 { @apply mb-1.5 mt-3.5 font-semibold text-ink; line-height: 1.4; }
+  .md-view h1 { font-size: 1.2em; }
+  .md-view h2 { font-size: 1.12em; }
+  .md-view h3 { font-size: 1.05em; }
+  .md-view h4 { font-size: 1em; }
+  .md-view ul { @apply my-2 list-disc pl-5; }
+  .md-view ol { @apply my-2 list-decimal pl-5; }
+  .md-view li { @apply my-0.5; }
+  .md-view li > ul, .md-view li > ol { @apply my-0.5; }
+  .md-view strong { @apply font-semibold text-ink; }
+  .md-view a { @apply text-rose-600 underline decoration-rose-200 underline-offset-2 hover:decoration-rose-500; }
+  .md-view blockquote { @apply my-2 border-l-[3px] border-rose-200 bg-rose-50/40 py-1 pl-3 text-ink-soft; }
+  .md-view hr { @apply my-3 border-line; }
+  .md-view img { @apply my-2 max-h-[420px] max-w-full rounded-lg border border-line; }
+  .md-view .md-table-wrap { @apply my-2.5 overflow-x-auto rounded-lg border border-line; }
+  .md-view table { @apply w-full border-collapse text-[0.92em]; }
+  .md-view thead { @apply bg-sunken/70; }
+  .md-view th { @apply whitespace-nowrap border-b border-line px-2.5 py-1.5 text-left font-semibold text-ink-soft; }
+  .md-view td { @apply border-b border-line px-2.5 py-1.5 align-top; font-variant-numeric: tabular-nums; }
+  .md-view tbody tr:last-child td { @apply border-b-0; }
+  .md-view .md-inline-code { @apply rounded bg-sunken px-1 py-0.5 font-mono text-[0.88em] text-ink; }
+  .md-view .md-pre { @apply my-2 overflow-x-auto rounded-lg bg-[#1E293B] p-3 text-[0.85em] leading-relaxed text-slate-100; }
+  .md-view .md-pre code { @apply font-mono; }
+  .md-view .katex-display { @apply my-2 overflow-x-auto overflow-y-hidden py-1; }
+}
